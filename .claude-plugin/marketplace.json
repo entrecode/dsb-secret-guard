@@ -1,0 +1,12 @@
+{
+  "name": "dsb",
+  "owner": { "name": "entrecode" },
+  "description": "Claude-Code-Plugins für alle bei DSB",
+  "plugins": [
+    {
+      "name": "secret-guard",
+      "source": "./",
+      "description": "Secret-Schutz für Claude Code (macOS und Windows)"
+    }
+  ]
+}
