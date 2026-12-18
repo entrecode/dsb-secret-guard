@@ -1,6 +1,6 @@
 {
   "name": "secret-guard",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Keeps secrets out of Claude Code: holds prompts that look like they contain one, refuses reads of secret files, masks stored secrets in command output, and stores credentials in the Keychain or Windows Credential Manager via the secret command",
   "author": { "name": "entrecode" },
   "license": "ISC",

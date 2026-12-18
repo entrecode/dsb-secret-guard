@@ -20,9 +20,13 @@ export const SECRET_FILE =
 export const BASH_FILE_READERS =
   /^(?:rtk\s+)?(?:cat|bat|head|tail|less|more|sed|awk|grep|rg|nl|strings|xxd|od|hexdump|base64|jq|yq|python3?|perl|ruby|node\s+(?:-e|-p|--eval|--print))\b/
 
-/** PowerShell commands that print a file's content (cmdlets and aliases, case-insensitive) */
+/** PowerShell commands that print a file's content (cmdlets and aliases, case-insensitive), also assigned or in a block */
 export const POWERSHELL_FILE_READERS =
-  /^(?:Get-Content|gc|type|cat|more|Select-String|sls|Import-Csv|ipcsv|Format-Hex|fhx)\b|\[(?:System\.)?IO\.File\]::(?:ReadAll(?:Text|Lines|Bytes)|ReadLines|OpenText)\b/i
+  /(?:^|[=({&])\s*(?:Get-Content|gc|type|cat|more|Select-String|sls|Import-Csv|ipcsv|Format-Hex|fhx)\b|\[(?:System\.)?IO\.File\]::(?:ReadAll(?:Text|Lines|Bytes)|ReadLines|OpenText)\b/i
+
+/** A nested cmd or PowerShell that prints a file's content: `cmd /c type FILE`, `powershell -Command "Get-Content FILE"` */
+export const WINDOWS_SHELL_READ =
+  /^(?:\S*[\\/])?(?:cmd|powershell|pwsh)(?:\.exe)?\s.*(?:\b(?:Get-Content|gc|type|cat|more|Select-String|sls|findstr)\s|\bIO\.File\]::)/i
 
 /** Searches over a tree whose output may hold lines of a secret file */
 export const RECURSIVE_SEARCH = /(?:^|[\s;&|])(?:rg|grep\s+-\w*[rR])\b|(?:^|[\s;&|])(?:Select-String|sls)\b[^;|\n]*-Path\b[^;|\n]*\*/i

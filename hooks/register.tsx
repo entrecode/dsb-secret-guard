@@ -9,6 +9,7 @@ import {
   SECRET_FILE,
   SECRET_PRINT,
   SECRET_REF,
+  WINDOWS_SHELL_READ,
 } from '../patterns/patterns.ts'
 
 type $ = EngineInterface
@@ -30,7 +31,7 @@ const windows = () => platform === 'windows'
 // ── secret CLI ──
 // The engine runs no shell: on Windows straight to the PowerShell script, elsewhere the bash script.
 function secretArgv(args: string[]) {
-  if (windows()) return ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', `${root}\\scripts\\secret.ps1`, ...args]
+  if (windows()) return ['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', `${root}\\scripts\\secret.ps1`, '-Utf8', ...args]
   return [`${root}/bin/secret`, ...args]
 }
 
@@ -80,7 +81,8 @@ const SEGMENTS = /&&|\|\||[;|\n]/
 const STRING_LITERAL = /(['"`])([^'"`\s]+)\1/g
 
 const readsSecretFile = (c: string) =>
-  (BASH_FILE_READERS.test(c) || INPUT_REDIRECT.test(c)) && SECRET_FILE.test(c) && !MASKED_READS.some(re => re.test(c))
+  SECRET_FILE.test(c) &&
+  (WINDOWS_SHELL_READ.test(c) || ((BASH_FILE_READERS.test(c) || INPUT_REDIRECT.test(c)) && !MASKED_READS.some(re => re.test(c))))
 
 // In code a path is a string of its own ('.env', f"{root}/.env.local"); a file name inside a sentence
 // ("never cat .env") is text, not a read
@@ -106,7 +108,7 @@ function bashPrintsSecretFile(command: string): boolean {
 }
 
 const powershellPrintsSecretFile = (command: string) =>
-  command.split(SEGMENTS).map(c => c.trim().replace(/^\(+/, '')).some(c => POWERSHELL_FILE_READERS.test(c) && SECRET_FILE.test(c))
+  command.split(SEGMENTS).some(c => SECRET_FILE.test(c) && (POWERSHELL_FILE_READERS.test(c) || WINDOWS_SHELL_READ.test(c.trim())))
 
 // File names at the start of search output lines (path:line:text), a Windows drive letter kept whole
 const showsSecretFile = (output: string) =>
