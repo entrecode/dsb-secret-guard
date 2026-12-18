@@ -169,6 +169,14 @@ test('a stored secret is used inside a command, never printed on its own', async
   expect(await denied('curl -sS -H "Authorization: Bearer $(secret get grafana_token)" https://example.org')).toBe(false)
   expect(await denied('secret list')).toBe(false)
   expect(await denied('PGPASSWORD="$(security find-generic-password -s claude-secret -a db -w)" psql -c "select 1"')).toBe(false)
+  // the command itself, also by path or after env assignments
+  expect(await denied('~/x/bin/secret get grafana_token')).toBe(true)
+  expect(await denied('LANG=C secret get grafana_token')).toBe(true)
+  // text in another command's arguments is no read
+  expect(await denied('grep -n \'security find-generic-password -s "$SERVICE" -a "$name" -w\' bin/secret')).toBe(false)
+  expect(await denied('git commit -m "docs: use secret get NAME in commands"')).toBe(false)
+  // piped on to a program that takes the value
+  expect(await denied('secret get t | kubeseal --raw --from-file=/dev/stdin')).toBe(false)
 })
 
 test('output of a command that names a secret has the value masked', async ($, on) => {

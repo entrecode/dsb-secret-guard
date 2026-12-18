@@ -39,8 +39,9 @@ export const MASKED_READS: readonly RegExp[] = [
 /** Secret names a command reads from the store: `secret get NAME`, or macOS `security … -s claude-secret -a NAME` */
 export const SECRET_REF = /\bsecret(?:\.cmd)?\s+get\s+([A-Za-z0-9_.-]+)|\bsecurity\s+find-generic-password\b[^;&|\n]*?-a\s+['"]?([A-Za-z0-9_.-]+)/g
 
-/** A read of a stored secret that prints its value (outside a command substitution) */
-export const SECRET_PRINT = /\bsecret(?:\.cmd)?\s+get\s+[A-Za-z0-9_.-]+|\bsecurity\s+find-generic-password\b[^;&|\n]*\s-w\b/
+/** A read of a stored secret that prints its value: the command itself (after VAR=value prefixes), not text in another command's arguments */
+export const SECRET_PRINT =
+  /^\s*(?:[A-Za-z_]\w*=\S*\s+)*(?:rtk\s+|command\s+|exec\s+)?(?:\S*[\\/])?(?:secret(?:\.cmd)?\s+get\s+[A-Za-z0-9_.-]+|security\s+find-generic-password\b[^;&|\n]*\s-w\b)/
 
 /** The store's service name, also the Windows credential prefix (claude-secret:NAME) */
 export const SERVICE = 'claude-secret'
