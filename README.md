@@ -59,12 +59,21 @@ claude --plugin-dir ~/Developer/dsb-secret-guard
 
 ### Zusammen mit ec-workbench
 
-Beide Plugins können gleichzeitig laufen, bis ec-workbench umgebaut ist. Gespeicherte Secrets teilen sie sich: Beide nutzen den Schlüsselbund-Dienst `claude-secret`, `secret` und `secret.sh` von ec-workbench sehen dieselben Einträge. Bis dahin gibt es Doppelungen:
+Beide Plugins können gleichzeitig laufen. Gespeicherte Secrets teilen sie sich: Beide nutzen den Schlüsselbund-Dienst `claude-secret`, `secret` und `secret.sh` von ec-workbench sehen dieselben Einträge.
 
-- **Prompt-Schutz läuft zweimal.** Jedes Plugin hält den Prompt einmal an. Wer ihn trotzdem senden will, muss mehrmals Enter drücken (bis zu viermal statt zweimal).
-- **Datei-Schutz läuft zweimal.** Die Ablehnung kommt von dem Plugin, das zuerst prüft (`secret-guard refused this` oder `ec-workbench refused this`).
-- **`/secrets` gibt es in beiden.** Es öffnet sich nur eine der beiden Panes. Die Freigabe von Secret-Dateien (Taste `f`) gilt nur für das Plugin, dessen Pane offen ist. Das andere sperrt weiter.
-- **Skill `secret-input` gibt es in beiden.** Claude nimmt einen davon, beide speichern an derselben Stelle.
+Ab ec-workbench 0.12.0 tritt ec-workbench zurück, sobald secret-guard läuft:
+
+- **Prompt-Schutz und Datei-Schutz** kommen nur von secret-guard. Ein angehaltener Prompt geht mit dem zweiten Enter raus, Ablehnungen beginnen mit `secret-guard refused this`.
+- **`/secrets`** öffnet die Pane von secret-guard.
+- **Skill `secret-input`** gibt es noch in beiden. Claude nimmt einen davon, beide speichern an derselben Stelle.
+
+ec-workbench aktualisieren:
+
+```
+claude plugin marketplace update ec-skills && claude plugin update ec-workbench@ec-skills
+```
+
+Mit ec-workbench bis 0.11 laufen Prompt- und Datei-Schutz doppelt: Jedes Plugin hält den Prompt einmal an (bis zu viermal Enter statt zweimal), und `/secrets` öffnet nur eine der beiden Panes. Die Freigabe von Secret-Dateien (Taste `f`) gilt dann nur für das Plugin, dessen Pane offen ist.
 
 ### Für alle (Managed Settings)
 
