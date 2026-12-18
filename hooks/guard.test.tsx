@@ -18,7 +18,7 @@ function engine(on: On, platform = 'macos', stored: Record<string, string> = {})
   on('process.run', (_, e) => {
     const argv = [...(e as unknown as Run).argv]
     runs.push(argv)
-    const [cmd, name] = argv.slice(argv.findIndex(a => /secret(\.ps1)?$/.test(a)) + 1)
+    const [cmd, name] = argv.slice(argv.findIndex(a => /secret(\.ps1)?$/.test(a)) + 1).filter(a => a !== '-Utf8')
     if (cmd === 'get' && name && name in stored) return { value: { exitCode: 0, stdout: `${stored[name]}\n`, stderr: '' } } as never
     if (cmd === 'get') return { value: { exitCode: 1, stdout: '', stderr: `error: not found: ${name}` } } as never
     return { value: { exitCode: 0, stdout: '', stderr: '' } } as never
@@ -143,6 +143,13 @@ test('Windows paths and PowerShell reads are covered', async ($, on) => {
   expect(await denied({ tool: 'PowerShell', command: 'Get-Content .\\.env' })).toBe(true)
   expect(await denied({ tool: 'PowerShell', command: 'gc C:\\proj\\.env.local | Select-Object -First 3' })).toBe(true)
   expect(await denied({ tool: 'PowerShell', command: "[IO.File]::ReadAllText('C:\\proj\\.env')" })).toBe(true)
+  expect(await denied({ tool: 'PowerShell', command: '$c = Get-Content .env; $c' })).toBe(true)
+  expect(await denied({ tool: 'PowerShell', command: 'if (Test-Path .env) { gc .env }' })).toBe(true)
+  expect(await denied({ tool: 'PowerShell', command: 'cmd /c type .env' })).toBe(true)
+  expect(await denied({ tool: 'Bash', command: 'cmd.exe //c type .env' })).toBe(true)
+  expect(await denied({ tool: 'Bash', command: 'powershell.exe -NoProfile -Command "Get-Content .env"' })).toBe(true)
+  expect(await denied({ tool: 'Bash', command: 'powershell.exe -Command "Test-Path .env"' })).toBe(false)
+  expect(await denied({ tool: 'PowerShell', command: 'Copy-Item .env.example .env' })).toBe(false)
   expect(await denied({ tool: 'PowerShell', command: 'Get-ChildItem -Force' })).toBe(false)
   expect(await denied({ tool: 'PowerShell', command: 'Get-Content README.md' })).toBe(false)
 })
@@ -194,7 +201,7 @@ test('on Windows the CLI runs through powershell.exe', async ($, on) => {
   await start($)
   const r = await $.tool.call({ tool: 'PowerShell', command: '$env:PGPASSWORD = "$(secret get db)"; psql -c "select 1"' } as never)
   expect(JSON.stringify(r)).not.toContain(VALUE)
-  expect(runs.some(a => a[0] === 'powershell.exe' && a.some(x => x.endsWith('secret.ps1')))).toBe(true)
+  expect(runs.some(a => a[0] === 'powershell.exe' && a.some(x => x.endsWith('secret.ps1')) && a.includes('-Utf8'))).toBe(true)
 })
 
 test('commands without a secret are not held back for masking', async ($, on) => {

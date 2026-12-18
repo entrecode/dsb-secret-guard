@@ -7,7 +7,7 @@ Secret-Schutz für Claude Code, macOS und Windows. Gedacht als verpflichtendes P
 - **Prompt-Schutz:** Ein Prompt, der nach Token, Passwort oder Schlüssel aussieht, wird angehalten und zurück ins Eingabefeld gelegt. Zusätzlich zu den eigenen Mustern prüft die eingebaute Credential-Erkennung von Claude Code. Ein zweites Enter sendet ihn trotzdem. Dieser Override wird an den Telemetrie-Collector der Organisation gemeldet, nur mit Metadaten (erkanntes Muster, Betriebssystem, Plugin-Version), nie mit dem Prompt.
 - **Datei-Schutz:** Claude darf Dateien mit Zugangsdaten (`.env`, `config/local*.{yml,json,js,ts}`, Schlüssel, Credential-Dateien) nicht lesen: im Read- und Grep-Tool, in Bash und in PowerShell, mit `/`- und `\`-Pfaden. Variablennamen, Zählungen und `sed -i` bleiben erlaubt. In `/secrets` lässt sich das pro Session freigeben.
 - **Secrets in Befehlen:** `secret get NAME` gibt es nur innerhalb eines Befehls (`"$(secret get NAME)"`). Ein alleinstehendes `secret get` wird abgelehnt. In der Ausgabe von Befehlen, die ein Secret nennen, wird dessen Wert durch `[secret:NAME]` ersetzt. Alle anderen Befehle bleiben unberührt.
-- **Ablage:** Kommando `secret` (`ask`, `store`, `get`, `has`, `list`, `delete`, `prune`). macOS: Schlüsselbund, Dienst `claude-secret`, Eingabe per Systemdialog. Windows: Anmeldeinformationsverwaltung (`claude-secret:NAME`), Eingabe per Windows-Anmeldedialog. JWTs werden nach Ablauf gelöscht.
+- **Ablage:** Kommando `secret` (`ask`, `store`, `get`, `has`, `list`, `delete`, `prune`). macOS: Schlüsselbund, Dienst `claude-secret`, Eingabe per Systemdialog. Windows: Anmeldeinformationsverwaltung (`claude-secret:NAME`), Eingabe per Dialog. JWTs werden nach Ablauf gelöscht.
 - **Pane `/secrets`:** gespeicherte Namen, Löschen, neues Secret per Dialog, Freigabe von Secret-Dateien für die Session.
 - **Skill `secret-input`:** sagt Claude, wie es Zugangsdaten abfragt und verwendet.
 
@@ -94,12 +94,14 @@ Das Plugin schreibt beim Override ein Event `secret_guard_override` über die ei
 
 ## Windows
 
-Die Windows-Teile (`scripts/secret.ps1`, `bin/secret.cmd`) sind noch nicht auf Windows getestet. Zu prüfen:
+Getestet unter Windows 11 (ARM64, deutsch) mit Claude Code 2.1.352, PowerShell 5.1 und Git Bash: Ablage, Dialog, Umlaute, Ablauf von JWTs, Maskierung, Datei-Schutz, Prompt-Schutz und Override-Event.
 
-- Anmeldeinformationsverwaltung per `powershell.exe`: `secret store/get/has/list/delete/prune`
-- `Get-Credential`-Dialog: öffnet er im Vordergrund?
-- `"$(secret get NAME)"` in Git Bash und im PowerShell-Tool
-- Constrained Language Mode (AppLocker/WDAC): `secret` bricht dann mit einer Meldung ab. Fallback (DPAPI-Datei) folgt, falls nötig.
+- Ein Wert darf höchstens 2560 Bytes lang sein (Grenze der Anmeldeinformationsverwaltung). Längere lehnt `secret` ab.
+- PowerShell liest Ausgaben in der Codepage der Konsole (meist 850). Enthält ein Wert Zeichen, die es dort nicht gibt (z. B. `€`), bricht `secret get` mit einer Meldung ab. In Git Bash gilt das nicht.
+
+Noch zu prüfen:
+
+- Constrained Language Mode (AppLocker/WDAC) auf einem Firmenrechner: `secret` bricht dann mit einer Meldung ab. Fallback (DPAPI-Datei) folgt, falls nötig.
 
 ## Entwicklung
 
