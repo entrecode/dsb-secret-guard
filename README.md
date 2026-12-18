@@ -13,7 +13,62 @@ Secret-Schutz für Claude Code, macOS und Windows. Gedacht als verpflichtendes P
 
 ## Installation
 
-Organisationsweit über die Managed Settings (claude.ai-Admin-Konsole, Claude Code):
+Voraussetzung: `git`. Unter Windows Git for Windows (für das Bash-Tool ohnehin empfohlen) und `powershell.exe` 5.1, das bei Windows dabei ist. Das Repo ist öffentlich, ein GitHub-Account ist nicht nötig.
+
+### Zum Testen installieren
+
+Aus einer Shell, gilt danach für alle neuen Claude-Code-Sessions (auch in der Desktop-App und in VS Code):
+
+```
+claude plugin install secret-guard --marketplace entrecode/dsb-secret-guard
+```
+
+Oder an der Eingabe einer laufenden Claude-Code-Session im Terminal:
+
+```
+/plugin install secret-guard --marketplace entrecode/dsb-secret-guard
+```
+
+Bei `Add marketplace?` mit `y` bestätigen, dann den Scope `user` mit Enter wählen. Das Plugin ist sofort aktiv.
+
+In der Desktop-App: Plus-Zeichen neben dem Eingabefeld, dann Plugins, Add marketplace mit `entrecode/dsb-secret-guard`, dann Add plugin.
+
+Prüfen, ob es läuft:
+
+- `/secrets` öffnet die Pane „Secrets“.
+- Claude bitten, `command -v secret` auszuführen: Der Pfad zeigt ins Plugin.
+- Claude bitten, `cat .env` in einem Projekt mit `.env` auszuführen: Die Ablehnung beginnt mit `secret-guard refused this`.
+
+Aktualisieren, abschalten, entfernen:
+
+```
+claude plugin marketplace update dsb && claude plugin update secret-guard@dsb
+claude plugin disable secret-guard@dsb
+claude plugin enable secret-guard@dsb
+claude plugin uninstall secret-guard@dsb && claude plugin marketplace remove dsb
+```
+
+### Nur für eine Session, ohne Installation
+
+Zum Ausprobieren eines Stands oder zum Entwickeln:
+
+```
+git clone https://github.com/entrecode/dsb-secret-guard.git ~/Developer/dsb-secret-guard
+claude --plugin-dir ~/Developer/dsb-secret-guard
+```
+
+### Zusammen mit ec-workbench
+
+Beide Plugins können gleichzeitig laufen, bis ec-workbench umgebaut ist. Gespeicherte Secrets teilen sie sich: Beide nutzen den Schlüsselbund-Dienst `claude-secret`, `secret` und `secret.sh` von ec-workbench sehen dieselben Einträge. Bis dahin gibt es Doppelungen:
+
+- **Prompt-Schutz läuft zweimal.** Jedes Plugin hält den Prompt einmal an. Wer ihn trotzdem senden will, muss mehrmals Enter drücken (bis zu viermal statt zweimal).
+- **Datei-Schutz läuft zweimal.** Die Ablehnung kommt von dem Plugin, das zuerst prüft (`secret-guard refused this` oder `ec-workbench refused this`).
+- **`/secrets` gibt es in beiden.** Es öffnet sich nur eine der beiden Panes. Die Freigabe von Secret-Dateien (Taste `f`) gilt nur für das Plugin, dessen Pane offen ist. Das andere sperrt weiter.
+- **Skill `secret-input` gibt es in beiden.** Claude nimmt einen davon, beide speichern an derselben Stelle.
+
+### Für alle (Managed Settings)
+
+Organisationsweit über die Managed Settings (claude.ai-Admin-Konsole, Claude Code), erst nach dem Pilot:
 
 ```json
 {
@@ -23,22 +78,6 @@ Organisationsweit über die Managed Settings (claude.ai-Admin-Konsole, Claude Co
   "enabledPlugins": { "secret-guard@dsb": true }
 }
 ```
-
-Einzeln, z. B. für den Pilot, an der Eingabe einer Claude-Code-Session im Terminal:
-
-```
-/plugin install secret-guard --marketplace entrecode/dsb-secret-guard
-```
-
-Aus einer Shell:
-
-```
-claude plugin install secret-guard --marketplace entrecode/dsb-secret-guard
-```
-
-In der Desktop-App: Plus-Zeichen neben dem Eingabefeld, dann Plugins, Add marketplace mit `entrecode/dsb-secret-guard`, dann Add plugin.
-
-Voraussetzung: `git`. Unter Windows Git for Windows (für das Bash-Tool ohnehin empfohlen) und `powershell.exe` 5.1, das bei Windows dabei ist.
 
 ## Override-Protokoll
 
