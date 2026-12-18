@@ -74,14 +74,21 @@ function logOverride($: $, ids: string[]) {
 // ── File guard ──
 const INPUT_REDIRECT = /(?:^|[^<])<(?!<)\s*[^\s(]/
 const HEREDOC = /<<-?\s*(['"]?)(\w+)\1/
-const INTERPRETER_HEREDOC = /(?:^|[;&|]\s*)(?:rtk\s+)?(?:python3?|node|bun|deno|ruby|perl|bash|sh|zsh)\b[^;&|]*<</
+const CODE_HEREDOC = /(?:^|[;&|]\s*)(?:rtk\s+)?(?:python3?|node|bun|deno|ruby|perl)\b[^;&|]*<</
+const SHELL_HEREDOC = /(?:^|[;&|]\s*)(?:rtk\s+)?(?:bash|sh|zsh)\b[^;&|]*<</
 const SEGMENTS = /&&|\|\||[;|\n]/
+const STRING_LITERAL = /(['"`])([^'"`\s]+)\1/g
 
 const readsSecretFile = (c: string) =>
   (BASH_FILE_READERS.test(c) || INPUT_REDIRECT.test(c)) && SECRET_FILE.test(c) && !MASKED_READS.some(re => re.test(c))
 
-// A heredoc body is data, unless an interpreter runs it
-function bashPrintsSecretFile(command: string) {
+// In code a path is a string of its own ('.env', f"{root}/.env.local"); a file name inside a sentence
+// ("never cat .env") is text, not a read
+const codeNamesSecretFile = (code: string) => [...code.matchAll(STRING_LITERAL)].some(m => SECRET_FILE.test(` ${m[2]} `))
+
+// A heredoc body is data, unless an interpreter runs it: code that names a secret file as a path,
+// or shell commands that read one
+function bashPrintsSecretFile(command: string): boolean {
   const lines = command.split('\n')
   const commands: string[] = []
   for (let i = 0; i < lines.length; i++) {
@@ -91,7 +98,8 @@ function bashPrintsSecretFile(command: string) {
     if (!doc) continue
     const end = lines.findIndex((l, j) => j > i && l.trim() === doc[2])
     const body = lines.slice(i + 1, end < 0 ? undefined : end).join('\n')
-    if (INTERPRETER_HEREDOC.test(line) && SECRET_FILE.test(body)) return true
+    if (CODE_HEREDOC.test(line) && codeNamesSecretFile(body)) return true
+    if (SHELL_HEREDOC.test(line) && bashPrintsSecretFile(body)) return true
     i = end < 0 ? lines.length : end
   }
   return commands.join('\n').split(SEGMENTS).map(c => c.trim()).some(readsSecretFile)

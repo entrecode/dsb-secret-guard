@@ -118,6 +118,22 @@ test('reads that only show names, counts or masked values are allowed', async ($
   expect(await denied("cat > notes.md <<'EOF'\nnever commit .env\nEOF")).toBe(false)
 })
 
+test('a heredoc body is data, unless an interpreter runs code that names a secret file as a path', async ($, on) => {
+  on('tool.call', () => ({ result: 'ran' }) as never)
+  const denied = async (command: string) => 'deny' in (await $.tool.call({ tool: 'Bash', command } as never))
+  expect(await denied("cat > /tmp/t.mjs <<'EOF'\nconst cases = ['cat .env.local']\nEOF\nnode /tmp/t.mjs")).toBe(false)
+  expect(await denied("git commit -F - <<'EOF'\nfix: ignore .env.local\nEOF")).toBe(false)
+  expect(await denied("python3 - <<'EOF'\nprint(open('.env').read())\nEOF")).toBe(true)
+  expect(await denied("cd app && node <<'EOF'\nrequire('fs').readFileSync('config/local.yml')\nEOF")).toBe(true)
+  expect(await denied("python3 - <<'EOF'\np = '.env'\nprint(open(p).read())\nEOF")).toBe(true)
+  expect(await denied("python3 - <<'EOF'\nprint(open(f\"{root}/.env.local\").read())\nEOF")).toBe(true)
+  expect(await denied("python3 - <<'EOF'\ns = open('notes.md').read()\ns = s.replace('Live-Test ok', 'Live-Test ok (cat .env abgelehnt)')\nopen('notes.md', 'w').write(s)\nEOF")).toBe(false)
+  expect(await denied("node <<'EOF'\nconsole.log('never commit .env files')\nEOF")).toBe(false)
+  expect(await denied("bash <<'EOF'\ncat .env\nEOF")).toBe(true)
+  expect(await denied("bash <<'EOF'\necho 'never commit .env'\nEOF")).toBe(false)
+  expect(await denied('mysql < .env')).toBe(true)
+})
+
 test('Windows paths and PowerShell reads are covered', async ($, on) => {
   on('tool.call', () => ({ result: 'ran' }) as never)
   const denied = async (i: object) => 'deny' in (await $.tool.call(i as never))
